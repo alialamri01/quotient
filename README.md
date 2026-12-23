@@ -3,17 +3,21 @@
 Use the Claude plan capacity you already pay for, before it resets.
 
 - `claude_usage.py` prints how much of your weekly and 5-hour limits is used, and when each resets.
-- `quotient.py` keeps a list of your own coding tasks and runs the next one when the weekly reset is near and enough of your limits is left.
+- `quotient.py` keeps a list of your own coding tasks and runs the next few, one after another, when the weekly reset is near and enough of your limits is left.
 
 You need Python 3, git, and [Claude Code](https://code.claude.com/docs) signed in with your Claude plan.
 
 ```
 python3 claude_usage.py
 python3 quotient.py add ~/path/to/repo "Write tests for the parser"
-python3 quotient.py        # dry run: would the next task run now?
-python3 quotient.py run    # asks before it starts anything
+python3 quotient.py        # dry run: would anything run now?
+python3 quotient.py run    # shows the next tasks (up to 5) and asks once
+
+python3 test_quotient.py   # tests, with a simulated Claude: uses none of your plan
 ```
 
-A run works on a separate copy of your repository and saves the result to a new `quotient/...` branch. It never pushes or merges. The limits and options are described at the top of each file.
+Usage is read again before every task. The run stops at a reserve that starts at 20% and shrinks as the weekly reset gets closer, so you keep some room for yourself early on and waste less at the end.
 
-This is an early version: real runs have only been tested with a simulated Claude so far. Quotient runs only your own work on your own plan, and is not affiliated with Anthropic.
+Each task works on a separate copy of your repository and saves its result to its own `quotient/...` branch. Quotient never pushes or merges. The limits and options are described at the top of each file.
+
+This is an early version: single tasks have run for real, but runs of several tasks have only been tested with a simulated Claude. Quotient runs only your own work on your own plan, and is not affiliated with Anthropic.
