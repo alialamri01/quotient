@@ -46,6 +46,7 @@ class Problem(Exception):
 
 
 def load_tasks():
+    """Read the task file and return a list of (folder, task) pairs, skipping blanks and comments."""
     if not os.path.exists(TASKS):
         return []
     tasks = []
@@ -62,6 +63,7 @@ def load_tasks():
 
 
 def check_folder(folder):
+    """Raise Problem unless folder exists and is the top folder of a git repository."""
     if not os.path.isdir(folder):
         raise Problem("folder not found: %s" % folder)
     if not os.path.exists(os.path.join(folder, ".git")):
@@ -70,6 +72,7 @@ def check_folder(folder):
 
 
 def add_task(folder, task):
+    """Validate the folder and task, then append them to the task file."""
     folder = os.path.abspath(os.path.expanduser(folder))
     task = " ".join(task.split())
     if not task:
@@ -154,6 +157,7 @@ def check(hours, keep):
 
 
 def git(folder, *args):
+    """Run a git command in folder and return its stripped output; raise Problem on failure."""
     # Hooks are off: the copy may hold hook scripts that Claude has just edited.
     p = subprocess.run(["git", "-C", folder, "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"]
                        + list(args), stdin=subprocess.DEVNULL, capture_output=True, text=True)
@@ -189,6 +193,7 @@ def ask_claude(claude, copy, task, model, budget, minutes):
 
 
 def run_task(claude, folder, task, before, model, budget, minutes):
+    """Run the task in a new worktree branch, commit any changes, and report. Returns the exit code."""
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     slug = re.sub(r"[^a-z0-9]+", "-", task.lower())[:40].strip("-") or "task"
     branch = "quotient/%s-%s" % (stamp, slug)
@@ -231,6 +236,7 @@ def run_task(claude, folder, task, before, model, budget, minutes):
 
 
 def run(a):
+    """Check the rule, ask for confirmation, and run the next task. Returns the exit code."""
     go, plan = check(a.hours, a.keep)
     if not go:
         print("Nothing was started.")
@@ -252,6 +258,7 @@ def run(a):
 
 
 def percent(text):
+    """argparse type: a number from 0 to 100."""
     value = float(text)
     if not 0 <= value <= 100:
         raise argparse.ArgumentTypeError("must be from 0 to 100")
@@ -259,6 +266,7 @@ def percent(text):
 
 
 def positive(text):
+    """argparse type: a number above 0 and below 10000."""
     value = float(text)
     if not 0 < value < 10000:
         raise argparse.ArgumentTypeError("must be above 0")
@@ -266,6 +274,7 @@ def positive(text):
 
 
 def main():
+    """Parse the command line and dispatch the command. Returns the exit code."""
     ap = argparse.ArgumentParser(description="Spend leftover Claude quota on your own queued tasks.")
     ap.set_defaults(hours=12, keep=20)
     sub = ap.add_subparsers(dest="command")
