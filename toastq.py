@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Spend leftover Claude quota on your own queued coding tasks.
 
-    python3 quotient.py add ~/Github/myproject "Write tests for the parser"
-    python3 quotient.py list
-    python3 quotient.py remove 1
-    python3 quotient.py                   # dry run: would anything run right now?
-    python3 quotient.py run               # show the next tasks, ask once, then run them in order
-    python3 quotient.py run --tasks 2     # at most 2 tasks (default 5)
-    python3 quotient.py run --hours 48    # start up to 48 hours before the reset
+    python3 toastq.py add ~/Github/myproject "Write tests for the parser"
+    python3 toastq.py list
+    python3 toastq.py remove 1
+    python3 toastq.py                   # dry run: would anything run right now?
+    python3 toastq.py run               # show the next tasks, ask once, then run them in order
+    python3 toastq.py run --tasks 2     # at most 2 tasks (default 5)
+    python3 toastq.py run --hours 48    # start up to 48 hours before the reset
 
 Rule, checked again before every task: start it only if the weekly reset is under --hours
 away (default 12) and enough is left.
@@ -21,11 +21,11 @@ What a run does with each task:
   - works in a temporary copy (a git worktree) of your last commit, so your folder is untouched
   - lets Claude read and edit files there, with no shell, web or connectors
   - stops at --budget (estimated API-price dollars, default 1) or --minutes (default 30)
-  - commits the result to a new quotient/... branch, and never pushes or merges
+  - commits the result to a new toast/... branch, and never pushes or merges
 Your yes covers only the tasks on screen. Each one starts from your last commit and doesn't see
 the others' changes. The run stops early if Claude fails, the week resets, or you press Ctrl-C.
 
-Tasks live in ~/quotient-tasks.txt, one per line: folder | task
+Tasks live in ~/toast-tasks.txt, one per line: folder | task
 Lines starting with # are skipped. Keep claude_usage.py in the same folder as this file.
 Exit code: 0 = would run / ran, 1 = nothing ran, 2 = a task didn't finish or something needs fixing.
 """
@@ -39,8 +39,8 @@ from datetime import datetime, timezone
 
 import claude_usage
 
-TASKS = os.path.expanduser("~/quotient-tasks.txt")
-COPIES = os.path.expanduser("~/.quotient/copies")
+TASKS = os.path.expanduser("~/toast-tasks.txt")
+COPIES = os.path.expanduser("~/.toastq/copies")
 LOWEST_RESERVE = 3  # readings are whole percents, and a task that has started can use a few more
 TOOLS = "Read,Glob,Grep,Edit,Write"
 RULES = ("You are running unattended in a temporary copy of a git repository. You can read and edit files "
@@ -159,7 +159,7 @@ def check(hours, keep, most):
     """Print the reading, the decision and the next tasks. Returns what a run needs."""
     queue = load_tasks()
     if not queue:
-        print('No tasks yet. Add one: python3 quotient.py add FOLDER "what to do"')
+        print('No tasks yet. Add one: python3 toastq.py add FOLDER "what to do"')
         return False, None
     tasks = queue[:most]
     for folder, _ in tasks:
@@ -221,7 +221,7 @@ def run_task(claude, folder, task, number, model, budget, minutes):
     # The number keeps names apart when two tasks start in the same second.
     stamp = "%s-%d" % (datetime.now().strftime("%Y%m%d-%H%M%S"), number)
     slug = re.sub(r"[^a-z0-9]+", "-", task.lower())[:40].strip("-") or "task"
-    branch = "quotient/%s-%s" % (stamp, slug)
+    branch = "toast/%s-%s" % (stamp, slug)
     copy = os.path.join(COPIES, "%s-%s" % (os.path.basename(folder.rstrip("/")), stamp))
     base = git(folder, "rev-parse", "--short", "HEAD")
     os.makedirs(COPIES, exist_ok=True)
@@ -235,7 +235,7 @@ def run_task(claude, folder, task, number, model, budget, minutes):
         git(copy, "add", "-A")
         changed = bool(git(copy, "status", "--porcelain"))
         if changed:
-            title = "Quotient%s: %s" % ("" if finished else " (unfinished)", task[:60])
+            title = "TOAST%s: %s" % ("" if finished else " (unfinished)", task[:60])
             git(copy, "commit", "-m", title, "-m", "Task: " + task, "-m", summary)
         git(folder, "worktree", "remove", "--force", copy)
         if not changed:

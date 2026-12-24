@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for quotient.py. A simulated Claude stands in for the real one, so they use none of your plan."""
+"""Tests for toastq.py. A simulated Claude stands in for the real one, so they use none of your plan."""
 import json
 import os
 import subprocess
@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 
-import quotient
+import toastq
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -34,11 +34,11 @@ else:
     with open(os.path.join(home, "ran.txt"), "a") as f:
         f.write(task + "\\n")
     if "REMOVE-NEXT" in task:
-        tasks = os.path.join(home, "quotient-tasks.txt")
+        tasks = os.path.join(home, "toast-tasks.txt")
         lines = open(tasks).read().splitlines()
         open(tasks, "w").write("\\n".join(l for l in lines if "second" not in l) + "\\n")
     if "ADD-MORE" in task:
-        with open(os.path.join(home, "quotient-tasks.txt"), "a") as f:
+        with open(os.path.join(home, "toast-tasks.txt"), "a") as f:
             f.write(os.getcwd() + " | sneaked in\\n")
     if "INTERRUPT" in task:
         os.kill(os.getppid(), signal.SIGINT)
@@ -61,14 +61,14 @@ def reading(weekly=50, session=10, hours=6.0, credits=False):
 class Reserve(unittest.TestCase):
     def test_shrinks_to_the_lowest_reserve(self):
         for away, expected in ((12, 20), (6, 10), (3, 5), (1, 3), (0.1, 3)):
-            self.assertEqual(quotient.weekly_reserve(12, 20, away, False), expected)
+            self.assertEqual(toastq.weekly_reserve(12, 20, away, False), expected)
 
     def test_a_smaller_keep_is_respected(self):
-        self.assertEqual(quotient.weekly_reserve(12, 1, 0.5, False), 1)
-        self.assertEqual(quotient.weekly_reserve(12, 0, 6, False), 0)
+        self.assertEqual(toastq.weekly_reserve(12, 1, 0.5, False), 1)
+        self.assertEqual(toastq.weekly_reserve(12, 0, 6, False), 0)
 
     def test_credits_keep_the_full_reserve(self):
-        self.assertEqual(quotient.weekly_reserve(12, 20, 1, True), 20)
+        self.assertEqual(toastq.weekly_reserve(12, 20, 1, True), 20)
 
 
 class Run(unittest.TestCase):
@@ -92,11 +92,11 @@ class Run(unittest.TestCase):
                               capture_output=True, text=True).stdout
 
     def run_tasks(self, tasks, readings, *args, answer="y\n"):
-        with open(self.home + "/quotient-tasks.txt", "w") as f:
+        with open(self.home + "/toast-tasks.txt", "w") as f:
             f.writelines("%s | %s\n" % (self.repo, t) for t in tasks)
         with open(self.home + "/state.json", "w") as f:
             json.dump({"readings": readings}, f)
-        p = subprocess.run([sys.executable, os.path.join(HERE, "quotient.py")] + (list(args) or ["run"]),
+        p = subprocess.run([sys.executable, os.path.join(HERE, "toastq.py")] + (list(args) or ["run"]),
                            env=self.env, input=answer, capture_output=True, text=True, timeout=60)
         self.assertNotIn("Traceback", p.stderr)
         self.out = p.stdout + p.stderr
@@ -110,11 +110,11 @@ class Run(unittest.TestCase):
             return [line[len("Task: "):].strip() for line in f]
 
     def left(self):
-        with open(self.home + "/quotient-tasks.txt") as f:
+        with open(self.home + "/toast-tasks.txt") as f:
             return [line.split(" | ")[1].strip() for line in f if not line.startswith("#")]
 
     def branches(self):
-        return self.git("branch", "--list", "quotient/*").split()
+        return self.git("branch", "--list", "toast/*").split()
 
     def test_runs_all_after_one_yes_on_separate_branches(self):
         self.assertEqual(self.run_tasks(["first", "second", "third"], [reading()]), 0)
